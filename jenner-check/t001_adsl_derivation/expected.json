@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-01T04:08:52.418904Z",
+  "_captured_run_id": "r_7590117516754a04b0643aa16c490edc",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.ADSL1 has 6 observations and 42 variables.",
+    "NOTE: The data set SDTM.DM has 6 observations and 23 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
