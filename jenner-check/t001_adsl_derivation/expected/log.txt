@@ -1,0 +1,925 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* Mock SDTM inputs (6 subjects) so ADSL.sas can run as written. */
+5          libname sdtm ".";
+NOTE: Library SDTM assigned path=..
+6          libname adam ".";
+NOTE: Library ADAM assigned path=..
+7
+8          data sdtm.dm;
+9            length studyid siteid $25 usubjid subjid $50 ageu armcd actarmcd $20 sex $1 race ethnic $100
+10                  arm actarm $200 rfxstdtc rfxendtc rfstdtc rfendtc rfpendtc rficdtc dthdtc dthfl dmdtc $30;
+11           input studyid $ siteid $ usubjid $ subjid $ age ageu $ sex $ race & $40. ethnic & $30.
+12                 armcd $ arm & $20. actarmcd $ actarm & $20. rfxstdtc $ rfxendtc $ rfstdtc $ rfendtc $
+13                 rfpendtc $ rficdtc $ dthdtc $ dthfl $ dmdtc $ dmdy;
+14           datalines;
+21         ;
+22         run;
+NOTE: DATA SDTM.DM
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set SDTM.DM has 6 observations and 23 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+23
+24         data sdtm.suppdm;
+25           length usubjid $50 qnam $8 qval $40;
+26           input usubjid $ qnam $ qval & $30.;
+27           datalines;
+30         ;
+31         run;
+NOTE: DATA SDTM.SUPPDM
+
+NOTE: Processing inline DATALINES (2 lines)
+
+NOTE: The data set SDTM.SUPPDM has 2 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+32
+33         data sdtm.ds1;
+34           length usubjid $50 dscat epoch dsdecod dsterm $40 dsstdtc $20;
+35           input usubjid $ dscat & $25. epoch & $15. dsdecod & $15. dsterm & $15. dsstdtc $ dsstdy;
+36           datalines;
+46         ;
+47         run;
+NOTE: DATA SDTM.DS1
+
+NOTE: Processing inline DATALINES (9 lines)
+
+NOTE: The data set SDTM.DS1 has 9 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+48
+49         data sdtm.ds;
+50           set sdtm.ds1;
+51         run;
+NOTE: DATA SDTM.DS
+
+
+NOTE: There were 9 observations read from the data set SDTM.DS1.
+NOTE: The data set SDTM.DS has 9 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+52
+53         data sdtm.vs;
+54           length usubjid $50 vsblfl $1 vstestcd $8;
+55           input usubjid $ vsblfl $ vstestcd $ vsstresn;
+56           datalines;
+92         ;
+93         run;
+NOTE: DATA SDTM.VS
+
+NOTE: Processing inline DATALINES (35 lines)
+
+NOTE: The data set SDTM.VS has 35 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+94
+95         data sdtm.mh;
+96           length usubjid $50 mhcat mhoccur $20;
+97           input usubjid $ mhcat $ mhoccur $;
+98           datalines;
+102        ;
+103        run;
+NOTE: DATA SDTM.MH
+
+NOTE: Processing inline DATALINES (3 lines)
+
+NOTE: The data set SDTM.MH has 3 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+104
+105        data sdtm.ex;
+106          length usubjid $50 exstdtc $20;
+107          input usubjid $ exstdtc $ exstdy;
+108          datalines;
+116        ;
+117        run;
+NOTE: DATA SDTM.EX
+
+NOTE: Processing inline DATALINES (7 lines)
+
+NOTE: The data set SDTM.EX has 7 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+118
+119        /*Deriving ADSL*/
+120
+121        options validvarname = Upcase missing = '';
+NOTE: Option VALIDVARNAME changed to UPCASE.
+122
+123
+124        Data Adsl1;
+125        Length Studyid Siteid $25 Usubjid Subjid $50 ageu armcd actarmcd $20 race ethnic $100
+126        arm  ACTARM TRT01P  TRT01A   $200 DMDTC $30 ;
+127
+128        Set Sdtm.Dm  ;
+129        Studyid = Strip(Studyid);
+130        Domain= 'ADSL';
+131        Usubjid = Strip(Usubjid);
+132        Subjid = Strip(Subjid);
+133        Siteid = Strip(Siteid);
+134
+135        Age = Age;
+136        AgeU = strip(Ageu);
+137        IF  AGE <50 THEN DO;
+138        AGEGRP="< 50 YEARS"; AGEGRPN=1;END;
+139        ELSE IF AGE>=50 AND  AGE<=65 THEN DO;
+140        AGEGRP="50 TO 65 YEARS";AGEGRPN=2;END;
+141        ELSE IF AGE>65 THEN DO;
+142        AGEGRP="> 65 YEARS";AGEGRPN=3;END;
+143
+144        Sex = Strip(Sex);
+145        If Sex = 'M' then SEXN = 1;
+146        Else if Sex = 'F'  then SEXN = 0 ;
+147
+148        Race = strip(Race);
+149        IF Race = UPCASE( 'American Indian or Alaska Native') THEN RACEN = 1;
+150         ELSE IF RACE =  UPCASE( 'Asian') THEN RACEN = 2;
+151         ELSE IF RACE = UPCASE('Black ') THEN RACEN = 3;
+152          ELSE IF RACE =UPCASE( 'Native Hawaiian or Other Pacific Islander') THEN RACEN = 4;
+153        ELSE IF RACE = UPCASE('White') THEN RACEN = 5;
+154        ELSE IF RACE = ('OTHER: MIDDLE EASTERN.') THEN RACEN = 6;
+155
+156
+157
+158        ETHNIC = Strip (ETHNIC);
+159         IF Ethnic ='  Hispanic or Latino' Then ETHNICN = 1;
+160         IF Ethnic=  'Not Hispanic or Latino' Then ETHNICN = 2;
+161          IF Ethnic= 'Unknown' Then ETHNICN = 3;
+162          IF Ethnic= '' then ETHNICN = 4;
+163
+164
+165
+166        ARMCD = Strip(ARMCD);
+167        ARM = Strip(ARM);
+168
+169        TRT01P = Strip(ARMCD);
+170
+171        IF ARMCD ='A' THEN TRT01PN = 1;
+172        IF ARMCD ='B' THEN TRT01PN = 2;
+173        IF ARMCD ='C' THEN TRT01PN = 3;
+174        IF ARMCD ='D' THEN TRT01PN = 4;
+175        IF ARMCD ='E' THEN TRT01PN = 5;
+176        IF ARMCD ='F' THEN TRT01PN = 6;
+177        IF ARMCD ='G' THEN TRT01PN = 7;
+178        IF ARMCD ='J' THEN TRT01PN = 8;
+179        IF ARMCD ='NOTTRT' THEN TRT01PN = 9;
+180
+181        ACTARMCD = Strip(Actarmcd);
+182
+183        ACTARM = strip(Actarm);
+184        TRT01A = Strip(ACTARMCD);
+185        IF ACTARMCD = 'A' THEN TRT01AN = 1;
+186        IF ACTARMCD = 'B' THEN TRT01AN = 2;
+187        IF ACTARMCD = 'C' THEN TRT01AN = 3;
+188        IF ACTARMCD = 'D' THEN TRT01AN = 4;
+189        IF ACTARMCD = 'E' THEN TRT01AN = 5;
+190        IF ACTARMCD = 'F' THEN TRT01AN = 6;
+191        IF ACTARMCD = 'G' THEN TRT01AN = 7;
+192        IF ACTARMCD = 'J' THEN TRT01AN = 8;
+193        IF ACTARMCD = 'NOTTRT' THEN TRT01AN = 9;
+194
+195
+196
+197
+198        TRTSDT=INPUT(SUBSTR(RFXSTDTC,1,10),YYMMDD10.);
+199        TRTSDTM=INPUT(RFXSTDTC , ANYDTDTM.);
+200        TRTSTM = INPUT (SUBSTR(RFXSTDTC,12),TIME8.);
+201
+202
+203
+204        IF LENGTH(RFXENDTC)=10 THEN DO;
+205        RFXENDTC_=STRIP(RFXENDTC)||"T"||"00:00:00";
+206        end;
+207
+208        TRTEDT=INPUT(SUBSTR(RFXENDTC_,1,10),YYMMDD10.);
+209        TRTEDTM=INPUT(RFXENDTC_,ANYDTDTM.);
+210        TRTETM=INPUT(SUBSTR(RFXENDTC_,12),TIME8.);
+211
+212        Format   Trtsdt trtedt  is8601da. trtsdtm trtedtm is8601dt. trtstm trtetm time8. ;
+213        If TRTEDT ne . and TRTSDT ne . then
+214        TRTDUR = (TRTEDT -TRTSDT) + 1;
+215        else trtdur = .;
+216
+217        DMDTC =  strip(DMDTC);
+218        DMDY =  DMDY ;
+219        DTHFL = Strip( DTHFL) ;
+220        If DTHDTC ne '' then  DTHDT = INPUT(DTHDTC,YYMMDD10.);
+221        else DTHDT =  . ;
+222
+223
+224
+225        RFSTDT=INPUT(RFSTDTC, yymmdd10.);
+226        RFENDT = INPUT(RFENDTC,YYMMDD10.);
+227
+228        RFPENDT=INPUT(RFPENDTC,YYMMDD10.);
+229        RFICDT = Input(RFICDTC , YYMMDD10.);
+230
+231
+232        Format RFSTDT RFENDT RFPENDT RFICDT DTHDT is8601da. ;
+233
+234        IF DTHDT NE . and  RFSTDT ne . then do;
+235
+236        IF DTHDT > RFSTDT THEN DTHDY =  (DTHDT - RFSTDT) + 1 ;
+237         else DTHDY = . ;
+238         END;
+239
+240
+241        If RFXSTDTC  ne '' or TRTSDT ne . THEN  SAFFL = 'Y';
+242        ELSE SAFFL = 'N' ;
+243
+244        If RFICDTC NE '' THEN SCRNFL = 'Y';
+245
+246        ELSE SCRNFL = '';
+247
+248        IF ARMCD= 'SCRNFAIL' THEN SCRNFAFL='Y';
+249
+250
+251        Keep Studyid Domain Usubjid Subjid Siteid Age AgeU  AGEGRP AGEGRPN Sex Sexn Race Racen ETHNIC ETHNICN   Armcd Arm ActarmCD
+252        Actarm TRT01P TRT01PN  TRT01A TRT01AN  TRTSDT TRTEDT TRTDUR  TRTSDTM TRTSTM TRTEDTM TRTETM  DMDTC DMDY
+253        DTHDT DTHDY RFSTDT RFENDT RFPENDT RFICDT  SAFFL DTHFL  SCRNFAFL SCRNFL;
+254        run;
+NOTE: DATA WORK.ADSL1
+
+
+NOTE: There were 6 observations read from the data set SDTM.DM.
+NOTE: The data set WORK.ADSL1 has 6 observations and 42 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+255
+256
+257        /*USING SUPPDM DOMAIN */
+258
+259
+260
+261
+262        Proc sort data = Sdtm.Suppdm Out = Suppdm1;
+263        By usubjid;
+264        run;
+NOTE: PROC SORT data=SDTM.SUPPDM
+
+NOTE: There were 2 observations read from the data set SDTM.SUPPDM.
+NOTE: The data set WORK.SUPPDM1 has 2 observations and 3 variables.
+NOTE: PROC SORT statement used.
+265
+266
+267
+268
+269        Proc Transpose data = Suppdm1 Out = Suppdm2;
+270
+271        BY usubjid ;
+272        Var qval;
+273        ID  QNAM;
+274        run;
+NOTE: PROC TRANSPOSE data=WORK.SUPPDM1
+
+NOTE: The data set WORK.SUPPDM2 has 2 observations and 3 variables.
+275
+276
+277        DATA SUPPDM;
+278        LENGTH RACEOTH $40;
+279        SET SDTM.SUPPDM;
+280        WHERE QNAM = 'RACOTH' AND QVAL NE '';
+281        RACEOTH = STRIP (QVAL);
+282        KEEP USUBJID RACEOTH;
+283        RUN;
+NOTE: DATA WORK.SUPPDM
+
+
+NOTE: There were 2 observations read from the data set SDTM.SUPPDM.
+      WHERE (QNAM='RACOTH') and (QVAL not = ' ');
+NOTE: The data set WORK.SUPPDM has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+284
+285
+286        proc sort data = suppdm;
+287        by usubjid;
+288        run;
+NOTE: PROC SORT data=WORK.SUPPDM
+
+NOTE: There were 2 observations read from the data set WORK.SUPPDM.
+NOTE: The data set WORK.SUPPDM has 2 observations and 2 variables.
+NOTE: PROC SORT statement used.
+289
+290
+291        DATA DM_SUPPDM;
+292        MERGE ADSL1 (IN=A)SUPPDM;
+293        BY USUBJID;
+294        IF A ;
+295        RUN;
+NOTE: DATA WORK.DM_SUPPDM
+
+
+NOTE: There were 6 observations read from the data set WORK.ADSL1.
+NOTE: There were 2 observations read from the data set WORK.SUPPDM.
+NOTE: The data set WORK.DM_SUPPDM has 6 observations and 43 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305        /*USING THE DS DOMAIN */
+306
+307
+308
+309        Proc sort data = Sdtm.ds1 Out = Adsl2;
+310        By Usubjid;
+311        Where DSCAT = "DISPOSITION EVENT" and EPOCH = "TREATMENT"  ;
+312        run;
+NOTE: PROC SORT data=SDTM.DS1
+
+NOTE: There were 5 observations read from the data set SDTM.DS1.
+      WHERE (DSCAT='DISPOSITION EVENT') and (EPOCH='TREATMENT');
+NOTE: The data set WORK.ADSL2 has 5 observations and 7 variables.
+NOTE: PROC SORT statement used.
+313
+314        Data Adsl3;
+315        set Adsl2;
+316
+317        DSDECOD = Strip(DSDECOD);
+318        DSSTDY = Strip(DSSTDY);
+319        DSSTDT = INPUT (DSSTDTC ,YYMMDD10.);
+320        Format dsstdt is8601da. ;
+321
+322        keep USUBJID DSDECOD DSSTDY DSSTDT;
+323        run;
+NOTE: DATA WORK.ADSL3
+
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+      318:16
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: There were 5 observations read from the data set WORK.ADSL2.
+NOTE: The data set WORK.ADSL3 has 5 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+324
+325
+326
+327        PROC SORT DATA = SDTM.DS1 OUT = ADSL4;
+328        BY USUBJID;
+329        WHERE DSCAT = "DISPOSITION EVENT" and EPOCH = "FOLLOW-UP"   and DSDECOD  = "COMPLETED" ;
+330
+331        RUN;
+NOTE: PROC SORT data=SDTM.DS1
+
+NOTE: There were 1 observations read from the data set SDTM.DS1.
+      WHERE (DSCAT='DISPOSITION EVENT') and (EPOCH='FOLLOW-UP') and (DSDECOD='COMPLETED');
+NOTE: The data set WORK.ADSL4 has 1 observations and 7 variables.
+NOTE: PROC SORT statement used.
+332
+333
+334        DATA ADSL5;
+335        SET ADSL4 ;
+336        IF DSCAT = "DISPOSITION EVENT" and EPOCH = "FOLLOW-UP"   and DSDECOD  = "COMPLETED" THEN COMPFL = 'Y' ;
+337        ELSE COMPFL = 'Y';
+338        COMPLDT = INPUT(DSSTDTC,YYMMDD10.);
+339        KEEP USUBJID COMPFL COMPLDT;
+340
+341        RUN;
+NOTE: DATA WORK.ADSL5
+
+
+NOTE: There were 1 observations read from the data set WORK.ADSL4.
+NOTE: The data set WORK.ADSL5 has 1 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+342
+343
+344        PROC SORT DATA = SDTM.DS1 OUT = ADSL6;
+345        BY USUBJID;
+346        WHERE DSTERM='RANDOMIZED' AND DSCAT='PROTOCOL MILESTONE' AND DSSTDTC NE '' ;
+347        RUN;
+NOTE: PROC SORT data=SDTM.DS1
+
+NOTE: There were 3 observations read from the data set SDTM.DS1.
+      WHERE (DSTERM='RANDOMIZED') and (DSCAT='PROTOCOL MILESTONE') and (DSSTDTC not = ' ');
+NOTE: The data set WORK.ADSL6 has 3 observations and 7 variables.
+NOTE: PROC SORT statement used.
+348
+349
+350        proc sort data=sdtm.ds out=rnd;
+351        by usubjid;
+352        where dsterm='RANDOMIZED' and Dscat='PROTOCOL MILESTONE' and Dsstdtc ne '';
+353        run;
+NOTE: PROC SORT data=SDTM.DS
+
+NOTE: There were 3 observations read from the data set SDTM.DS.
+      WHERE (dsterm='RANDOMIZED') and (Dscat='PROTOCOL MILESTONE') and (Dsstdtc not = ' ');
+NOTE: The data set WORK.RND has 3 observations and 7 variables.
+NOTE: PROC SORT statement used.
+354
+355
+356
+357        proc sort data=sdtm.ds1 out=ADSL6;
+358        by usubjid;
+359        where dsterm='RANDOMIZED' and Dscat='PROTOCOL MILESTONE' and Dsstdtc ne '';
+360        run;
+NOTE: PROC SORT data=SDTM.DS1
+
+NOTE: There were 3 observations read from the data set SDTM.DS1.
+      WHERE (dsterm='RANDOMIZED') and (Dscat='PROTOCOL MILESTONE') and (Dsstdtc not = ' ');
+NOTE: The data set WORK.ADSL6 has 3 observations and 7 variables.
+NOTE: PROC SORT statement used.
+361
+362        DATA ADSL7;
+363        SET ADSL6;
+364        If dsstdtc ne '' then do;
+365        Randfl='Y';
+366        Randdt=Input(Dsstdtc,yymmdd10.);
+367        end;
+368        Keep Usubjid Randfl Randdt;
+369        run;
+NOTE: DATA WORK.ADSL7
+
+
+NOTE: There were 3 observations read from the data set WORK.ADSL6.
+NOTE: The data set WORK.ADSL7 has 3 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+370
+371
+372
+373
+374
+375
+376
+377
+378        DATA ADSL7;
+379        SET ADSL6;
+380        IF DSTERM='RANDOMIZED' AND DSCAT='PROTOCOL MILESTONE' AND DSSTDTC NE '' THEN RANDFL = 'Y';
+381        IF RANDFL = 'Y' THEN ITTFL = 'Y';
+382
+383        KEEP USUBJID RANDFL ITTFL;
+384        RUN;
+NOTE: DATA WORK.ADSL7
+
+
+NOTE: There were 3 observations read from the data set WORK.ADSL6.
+NOTE: The data set WORK.ADSL7 has 3 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+385
+386
+387        PROC SORT DATA = Adsl3;
+388        BY USUBJID;
+389        RUN;
+NOTE: PROC SORT data=WORK.ADSL3
+
+NOTE: There were 5 observations read from the data set WORK.ADSL3.
+NOTE: The data set WORK.ADSL3 has 5 observations and 4 variables.
+NOTE: PROC SORT statement used.
+390
+391
+392        PROC SORT DATA = Adsl5;
+393        BY USUBJID;
+394        RUN;
+NOTE: PROC SORT data=WORK.ADSL5
+
+NOTE: There were 1 observations read from the data set WORK.ADSL5.
+NOTE: The data set WORK.ADSL5 has 1 observations and 3 variables.
+NOTE: PROC SORT statement used.
+395
+396        PROC SORT DATA = Adsl7;
+397        BY USUBJID;
+398        RUN;
+NOTE: PROC SORT data=WORK.ADSL7
+
+NOTE: There were 3 observations read from the data set WORK.ADSL7.
+NOTE: The data set WORK.ADSL7 has 3 observations and 3 variables.
+NOTE: PROC SORT statement used.
+399
+400
+401
+402
+403
+404        DATA ADSL8;
+405        MERGE ADSL3 (IN =A) ADSL5 ADSL7;
+406        BY USUBJID;
+407        IF A ;
+408        RUN;
+NOTE: DATA WORK.ADSL8
+
+
+NOTE: There were 5 observations read from the data set WORK.ADSL3.
+NOTE: There were 1 observations read from the data set WORK.ADSL5.
+NOTE: There were 3 observations read from the data set WORK.ADSL7.
+NOTE: The data set WORK.ADSL8 has 5 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+409
+410
+411        DATA ADSL9;
+412        SET SDTM.DS1;
+413        RANDDT = INPUT(DSSTDTC,YYMMDD10.);
+414        FORMAT RANDDT is8601da.;
+415        run;
+NOTE: DATA WORK.ADSL9
+
+
+NOTE: There were 9 observations read from the data set SDTM.DS1.
+NOTE: The data set WORK.ADSL9 has 9 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+416
+417
+418        DATA ADSL10;
+419        MERGE ADSL8 (IN=A) ADSL9;
+420        BY USUBJID;
+421        IF A;
+422        keep USUBJID DSDECOD DSSTDY DSSTDT COMPFL COMPLDT RANDFL ITTFL RANDDT  ;
+423
+424        RUN;
+NOTE: DATA WORK.ADSL10
+
+
+NOTE: There were 5 observations read from the data set WORK.ADSL8.
+NOTE: There were 9 observations read from the data set WORK.ADSL9.
+NOTE: The data set WORK.ADSL10 has 9 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+425
+426
+427
+428
+429
+430
+431
+432        /*DERIVING THE BASELINES USING VS DOMAIN*/
+433
+434        DATA VS;
+435        SET SDTM.VS;
+436        WHERE VSBLFL='Y' AND VSSTRESN NE .;
+437        RUN;
+NOTE: DATA WORK.VS
+
+
+NOTE: There were 35 observations read from the data set SDTM.VS.
+      WHERE (VSBLFL='Y') and (VSSTRESN not = .);
+NOTE: The data set WORK.VS has 35 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+438
+439        PROC TRANSPOSE DATA= VS OUT=VS1;
+440        VAR VSSTRESN;
+441        BY USUBJID ;
+442        ID VSTESTCD;
+443        RUN;
+NOTE: PROC TRANSPOSE data=WORK.VS
+
+NOTE: The data set WORK.VS1 has 5 observations and 9 variables.
+444
+445        data vs2;
+446        set vs1;
+447        If height ne . then heightbl=height;
+448        if weight ne . then weightbl=weight;
+449        If sys_bp  ne .  then SYSBPBL = sys_bp;
+450        If dia_bp ne .  then DIABPBL = dia_bp;
+451        if resp_rate ne . then RESPBL = resp_rate;
+452        if heart_rate ne . then HRBL = heart_rate;
+453        if temperature ne . then TEMPBL = temperature;
+454        bmi=weight/(height*height);
+455        if BMI ne . then bmibl = BMI;
+456        RUN;
+NOTE: DATA WORK.VS2
+
+NOTE: Variable resp_rate is uninitialized.
+NOTE: Variable heart_rate is uninitialized.
+NOTE: Variable temperature is uninitialized.
+
+NOTE: There were 5 observations read from the data set WORK.VS1.
+NOTE: The data set WORK.VS2 has 5 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+457
+458
+459
+460        /*DERIVING ONCOFL USING MH DOMAIN*/
+461
+462
+463        PROC SORT DATA = SDTM.MH OUT= MH;
+464        BY USUBJID;
+465        WHERE MHCAT='CANCER' and MHOCCUR = 'Y'  ;
+466
+467        RUN;
+NOTE: PROC SORT data=SDTM.MH
+
+NOTE: There were 2 observations read from the data set SDTM.MH.
+      WHERE (MHCAT='CANCER') and (MHOCCUR='Y');
+NOTE: The data set WORK.MH has 2 observations and 3 variables.
+NOTE: PROC SORT statement used.
+468
+469
+470
+471        DATA MH1;
+472        SET MH;
+473        IF MHCAT='CANCER' and MHOCCUR = 'Y' THEN ONCOFL = 'Y' ;
+474        ELSE ONCOFL = 'N';
+475        RUN;
+NOTE: DATA WORK.MH1
+
+
+NOTE: There were 2 observations read from the data set WORK.MH.
+NOTE: The data set WORK.MH1 has 2 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+476
+477
+478
+479        /* USING EX DOMAIN TO DERIVE  EFFFL */
+480
+481
+482
+483
+484        PROC SORT DATA = SDTM.EX OUT = EX;
+485        BY USUBJID;
+486        RUN;
+NOTE: PROC SORT data=SDTM.EX
+
+NOTE: There were 7 observations read from the data set SDTM.EX.
+NOTE: The data set WORK.EX has 7 observations and 3 variables.
+NOTE: PROC SORT statement used.
+487
+488
+489        PROC SORT DATA = ADSL1;
+490        BY USUBJID;
+491        RUN;
+NOTE: PROC SORT data=WORK.ADSL1
+
+NOTE: There were 6 observations read from the data set WORK.ADSL1.
+NOTE: The data set WORK.ADSL1 has 6 observations and 42 variables.
+NOTE: PROC SORT statement used.
+492
+493
+494
+495        DATA DM_EX;
+496        MERGE ADSL1 (IN = A)EX;
+497        BY USUBJID;
+498        IF A ;
+499        RUN;
+NOTE: DATA WORK.DM_EX
+
+
+NOTE: There were 6 observations read from the data set WORK.ADSL1.
+NOTE: There were 7 observations read from the data set WORK.EX.
+NOTE: The data set WORK.DM_EX has 8 observations and 44 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+500
+501
+502
+503        PROC SORT DATA =  DM_EX OUT  = DM_EX1 NODUPKEY DUPOUT = HJ;;
+504        BY USUBJID ;
+505
+506        WHERE EXSTDTC NE ''  or TRTSDT ne .  And EXSTDY GE 77 ;
+507        RUN;
+NOTE: PROC SORT data=WORK.DM_EX
+
+NOTE: There were 7 observations read from the data set WORK.DM_EX.
+      WHERE (EXSTDTC not = ' ') or ((TRTSDT not = .) and (EXSTDY>=77));
+NOTE: 2 duplicate observations were output to DUPOUT dataset.
+NOTE: 2 observations with duplicate key values were deleted.
+NOTE: The data set WORK.DM_EX1 has 5 observations and 44 variables.
+NOTE: PROC SORT statement used.
+508
+509
+510
+511        DATA DM_EX2;
+512
+513        SET DM_EX1;
+514         IF   EXSTDTC NE ''  or TRTSDT ne . And EXSTDY GE 77 THEN EFFFL = 'Y';
+515         ELSE EFFFL = '';
+516         RUN;
+NOTE: DATA WORK.DM_EX2
+
+
+NOTE: There were 5 observations read from the data set WORK.DM_EX1.
+NOTE: The data set WORK.DM_EX2 has 5 observations and 45 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+517
+518
+519
+520
+521
+522
+523
+524
+525
+526
+527        /*MERGING ALL*/
+528
+529         PROC SORT DATA = DM_SUPPDM ;
+530         BY USUBJID;
+531         RUN;
+NOTE: PROC SORT data=WORK.DM_SUPPDM
+
+NOTE: There were 6 observations read from the data set WORK.DM_SUPPDM.
+NOTE: The data set WORK.DM_SUPPDM has 6 observations and 43 variables.
+NOTE: PROC SORT statement used.
+532
+533
+534        PROC SORT DATA = ADSL10 ;
+535         BY USUBJID;
+536         RUN;
+NOTE: PROC SORT data=WORK.ADSL10
+
+NOTE: There were 9 observations read from the data set WORK.ADSL10.
+NOTE: The data set WORK.ADSL10 has 9 observations and 9 variables.
+NOTE: PROC SORT statement used.
+537
+538
+539
+540         PROC SORT DATA = vs2 ;
+541         BY USUBJID;
+542         RUN;
+NOTE: PROC SORT data=WORK.VS2
+
+NOTE: There were 5 observations read from the data set WORK.VS2.
+NOTE: The data set WORK.VS2 has 5 observations and 21 variables.
+NOTE: PROC SORT statement used.
+543
+544
+545         PROC SORT DATA = MH1 ;
+546         BY USUBJID;
+547         RUN;
+NOTE: PROC SORT data=WORK.MH1
+
+NOTE: There were 2 observations read from the data set WORK.MH1.
+NOTE: The data set WORK.MH1 has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+548
+549
+550
+551
+552         PROC SORT DATA = DM_EX2 ;
+553         BY USUBJID;
+554         RUN;
+NOTE: PROC SORT data=WORK.DM_EX2
+
+NOTE: There were 5 observations read from the data set WORK.DM_EX2.
+NOTE: The data set WORK.DM_EX2 has 5 observations and 45 variables.
+NOTE: PROC SORT statement used.
+555
+556
+557        DATA ADSL;
+558        MERGE DM_SUPPDM (IN=A) ADSL10 vs2 MH1 DM_EX2;
+559        BY USUBJID;
+560        IF A;
+561        KEEP STUDYID DOMAIN USUBJID SUBJID SITEID AGE AGEU SEX SEXN RACE RACEN HEIGHTBL WEIGHTBL BMIBL SYSBPBL DIABPBL RESPBL HRBL
+562        TEMPBL ARMCD ARM TRT01P TRT01PN TRT01A TRT01AN TRTSDT TRTEDT TRTDUR SAFFL ETHNIC ETHNICN DMDTC DMDY TRTSDTM TRTSTM TRTEDTM TRTETM DTHFL DTHDT
+563        DTHDY RACEOTH DSDECOD COMPFL COMPLDT DSSTDT DSSTDY RFSTDT RFENDT ACTARMCD ACTARM RFPENDT RFICDT RANDDT RANDFL AGEGRP ONCOFL
+564        SCRNFAFL AGEGRPN EFFFL ITTFL SCRNFL ;
+565        RUN;
+NOTE: DATA WORK.ADSL
+
+
+NOTE: There were 6 observations read from the data set WORK.DM_SUPPDM.
+NOTE: There were 9 observations read from the data set WORK.ADSL10.
+NOTE: There were 5 observations read from the data set WORK.VS2.
+NOTE: There were 2 observations read from the data set WORK.MH1.
+NOTE: There were 5 observations read from the data set WORK.DM_EX2.
+NOTE: The data set WORK.ADSL has 10 observations and 61 variables.
+NOTE: DATA elapsed:
+  wall  0.02 seconds
+  cpu   0.02 seconds
+566
+567
+568
+569
+570
+571
+572
+573
+574
+575
+576
+577
+578
+579
+580
+581
+582
+583
+584        DATA ADAM.ADSL;
+585        SET ADSL;
+586
+587        ATTRIB
+588         STUDYID LABEL = 'Study Identifier'
+589         DOMAIN  LABEL= 'Domain Abbreviation'
+590
+591        USUBJID LABEL = 'Unique Subject Identifier'
+592        SUBJID LABEL = 'Subject Identifier for the Study'
+593        SITEID LABEL = 'Study Site Identifier'
+594        AGE LABEL = 'Age'
+595        AGEU LABEL = 'Age Units'
+596        SEX LABEL = 'Sex'
+597        SEXN LABEL = 'Sex in Numeric'
+598        RACE LABEL = 'Race'
+599        RACEN LABEL = 'Race in Numeric'
+600        HEIGHTBL LABEL = 'Height at Baseline'
+601        WEIGHTBL LABEL = 'Weight at Baseline'
+602        BMIBL LABEL = 'Body Mass Index at Baseline'
+603        SYSBPBL LABEL = 'Systolic Blood Pressure at Baseline'
+604        DIABPBL LABEL = 'Diastolic Blood Pressure at Baseline'
+605        RESPBL LABEL = 'Respiratory at Baseline'
+606        HRBL LABEL = 'Heart Rate at Baseline'
+607        TEMPBL LABEL = 'Temperature at Baseline'
+608        ARMCD LABEL = 'Planned Arm Code'
+609        ARM LABEL = 'Description of Planned Arm'
+610        TRT01P LABEL = 'Planned Treatment group'
+611        TRT01PN LABEL = 'Planned Treatment group in numeric'
+612        TRT01A LABEL = 'Analysis Treatment group'
+613        TRT01AN LABEL = 'Analysis Treatment group in numeric'
+614        TRTSDT LABEL = 'Date of first exposure to Treatment'
+615        TRTEDT LABEL = 'Date of Last exposure to Treatment'
+616        TRTDUR LABEL = 'Duration of Treatment Exposure'
+617        SAFFL LABEL = 'Safety Population Flag'
+618        ETHNIC LABEL = 'Ethnicity'
+619        ETHNICN LABEL = 'Ethnicity in Numeric'
+620        DMDTC LABEL = 'Date/Time of Demography Collection'
+621        DMDY LABEL = 'Study Day of Demography Collection'
+622        TRTSDTM LABEL = 'Date of First Study Drug Exposure'
+623        TRTSTM LABEL = 'Time of First Study Drug Exposure'
+624        TRTEDTM LABEL = ' Date of last Study Drug Exposure'
+625        TRTETM LABEL = 'DTime of Last Study Drug Exposure'
+626        DTHFL LABEL = 'Death Flag'
+627        DTHDT LABEL = 'Death Date'
+628        DTHDY LABEL = 'Study Day of Death'
+629        RACEOTH LABEL = ' Race , Other'
+630        DSDECOD LABEL = 'Completed or Primary Discontinued Reason'
+631        COMPFL LABEL = 'Completers Population Flag '
+632        COMPLDT LABEL = 'Date/Time of Study Completion '
+633        DSSTDT LABEL = 'Completed or Discontinued Date'
+634        DSSTDY LABEL = 'Completed or Discontinued Study Day'
+635        RFSTDT LABEL = 'Date of Subject Reference Start'
+636        RFENDT LABEL = 'Date of Subject Reference End '
+637        ACTARMCD LABEL = 'Actual Arm Code'
+638        ACTARM LABEL = 'Decription of Arm Code'
+639        RFPENDT LABEL = 'Date/Time of End of Participation'
+640        RFICDT  LABEL = 'Date/Time of Informed Consent'
+641        RANDDT LABEL = 'Randomization Date'
+642        RANDFL LABEL = 'Randomization Flag'
+643        AGEGRP  LABEL = 'AGE Groups'
+644        ONCOFL  LABEL = ' ONCOLOGY Flags'
+645        SCRNFAFL LABEL = 'Screen Failure Flag'
+646        AGEGRPN  LABEL = ' AGE Groups in numeric'
+647        EFFFL  LABEL = 'Efficacy Population Flag'
+648        ITTFL  LABEL = 'Intent-to-treat Flag'
+649        SCRNFL LABEL = 'Screened Flag' ;
+650        RUN;
+NOTE: DATA ADAM.ADSL
+
+
+NOTE: There were 10 observations read from the data set WORK.ADSL.
+NOTE: The data set ADAM.ADSL has 10 observations and 61 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+651
+652
+653
+654
+655
+656
+657
+658
+659
+660
+661
+662
+663
+664

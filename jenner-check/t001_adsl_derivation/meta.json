@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_adsl_derivation",
+  "source_file": "ADSL.sas",
+  "source_blob_sha": "0ae50b27ca7d72abaa4f7663c8f83e733bb76896",
+  "source_commit": "fc968392cfefa4318c4138f9c4b41f1f1ffd24ab",
+  "notes": "ADSL.sas shipped byte-identical as script.sas; autoexec.sas supplies small mock SDTM DM/SUPPDM/DS1/DS/VS/MH/EX tables (6 subjects) and points the SDTM/ADAM libnames at the working directory."
+}
